@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بازی آموزشی ساعت یاری‌گر من باش</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial,sans-serif;background:linear-gradient(135deg,#fff1f7,#e8f6ff);color:#24324b}
+main{max-width:850px;margin:24px auto;padding:18px}
+.card{background:#fff;border-radius:24px;padding:24px;box-shadow:0 8px 24px #24476b18;text-align:center}
+h1{color:#d63384;margin:8px 0 12px;font-size:clamp(24px,5vw,36px)}
+.story{font-size:18px;line-height:1.9;background:#fff8df;padding:15px;border-radius:18px}
+.badges{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:15px}
+.badge{background:#e7f5ff;padding:10px 16px;border-radius:14px;font-weight:bold}
+.clock-wrap{margin:20px auto;display:flex;justify-content:center}
+svg{width:min(290px,75vw);height:auto;filter:drop-shadow(0 4px 5px #0001)}
+.question{font-size:22px;font-weight:bold;margin:12px}
+.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:440px;margin:18px auto}
+button{border:0;border-radius:15px;padding:14px 16px;font-size:20px;font-family:inherit;font-weight:bold;cursor:pointer;background:#f1e8ff;color:#4c287c;transition:.15s}
+button:hover{transform:translateY(-2px);filter:brightness(.97)}
+button:focus{outline:3px solid #ffbf47}
+button.correct{background:#d8f7df;color:#176534}
+button.wrong{background:#ffe0e5;color:#9e243b}
+#feedback{min-height:50px;font-size:18px;font-weight:bold;margin:12px}
+.primary{background:#e94b91;color:white}
+.secondary{background:#dff3ff;color:#174b75}
+.hidden{display:none}
+.footer{font-size:14px;color:#64748b;margin-top:20px}
+@media(max-width:500px){main{padding:10px}.card{padding:16px}.answers{gap:8px}button{font-size:18px;padding:12px}}
+</style>
+</head>
+<body>
+<main>
+<section class="card">
+<div style="font-size:54px" aria-hidden="true">👧🏻 🩷 👵🏻</div>
+<h1>بازی: ساعت یاری‌گر من باش!</h1>
+<div class="story">
+مریم می‌خواهد پرستار مهربان مادربزرگش باشد و داروهای او را سرِ ساعت بدهد؛
+اما هنوز ساعت را خوب نمی‌خواند. <b>شما به مریم کمک می‌کنید؟</b><br>
+ساعت را بخوانید و پاسخ درست را انتخاب کنید تا مریم یک پرستار عالی شود!
+</div>
+<div class="badges">
+<div class="badge">⭐ امتیاز: <span id="score">۰</span></div>
+<div class="badge">🩺 مرحله: <span id="round">۱</span> از ۵</div>
+</div>
+<div id="game">
+<div class="question" id="prompt">مادربزرگ باید در این ساعت دارویش را بخورد. ساعت چند است؟</div>
+<div class="clock-wrap"><svg id="clock" viewBox="0 0 300 300" role="img" aria-label="ساعت عقربه‌ای"></svg></div>
+<div class="answers" id="answers"></div>
+<div id="feedback" aria-live="polite"></div>
+<button id="next" class="primary hidden">سؤال بعدی ➜</button>
+</div>
+<div id="end" class="hidden">
+<div style="font-size:72px">🏆 🌷 🩺</div>
+<h2>آفرین! شما پرستار عالی مریم هستید!</h2>
+<p id="result" style="font-size:22px"></p>
+<p>با خواندن ساعت، به مریم کمک کردید تا زمان داروهای مادربزرگ را به‌درستی تشخیص دهد.</p>
+<button class="primary" id="restart">دوباره بازی کنیم</button>
+</div>
+<div class="footer">یادمان باشد: این بازی برای تمرین خواندن ساعت است؛ زمان و مقدار واقعی دارو را فقط پزشک یا بزرگسال مسئول مشخص می‌کند.</div>
+</section>
+</main>
+<script>
+const fa=n=>String(n).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const questions=[{h:3,m:0},{h:7,m:0},{h:9,m:0},{h:5,m:0},{h:1,m:0},{h:9,m:15},{h:3,m:30},{h:3,m:45}];
+let index=0,score=0,answered=false;
+function drawClock(h,m){
+ const svg=document.getElementById('clock');let s='<circle cx="150" cy="150" r="140" fill="#fff" stroke="#e85b9a" stroke-width="12"/>';
+ for(let n=1;n<=12;n++){let a=n*Math.PI/6;let x=150+105*Math.sin(a),y=150-105*Math.cos(a);s+=`<text x="${x}" y="${y+9}" text-anchor="middle" font-size="25" font-weight="bold" fill="#24324b">${n}</text>`}
+ let ma=m*Math.PI/30,ha=(h%12+m/60)*Math.PI/6;
+ s+=`<line x1="150" y1="150" x2="${150+78*Math.sin(ma)}" y2="${150-78*Math.cos(ma)}" stroke="#2e83d5" stroke-width="8" stroke-linecap="round"/>`;
+ s+=`<line x1="150" y1="150" x2="${150+53*Math.sin(ha)}" y2="${150-53*Math.cos(ha)}" stroke="#e33c69" stroke-width="11" stroke-linecap="round"/>`;
+ s+='<circle cx="150" cy="150" r="10" fill="#f4b33c" stroke="#24324b" stroke-width="3"/>';svg.innerHTML=s;
+}
+function render(){
+ answered=false;document.getElementById('feedback').textContent='';document.getElementById('next').classList.add('hidden');
+ document.getElementById('round').textContent=fa(index+1);
+ const q=questions[index];drawClock(q.h,q.m);
+ let correct=q.m===15?`${q.h} و ربع`:q.m===30?`${q.h} و نیم`:q.m===45?`یک ربع مانده به ${((q.h+1-1)%12)+1}`:`${q.h} تمام`;
+ let opts=q.m===15?[`${q.h} و ربع`,`${q.h} و نیم`,`یک ربع مانده به ${q.h}`,`${((q.h+1-1)%12)+1} و ربع`]:q.m===30?[`${q.h} و نیم`,`${q.h} و ربع`,`${q.h} تمام`,`${((q.h+1-1)%12)+1} و نیم`]:q.m===45?[`یک ربع مانده به ${((q.h+1-1)%12)+1}`,`${q.h} و سه ربع`,`${q.h} و نیم`,`یک ربع مانده به ${q.h}`]:[q.h,((q.h+2-1)%12)+1,((q.h+5-1)%12)+1,((q.h+8-1)%12)+1].map(x=>`${x} تمام`);
+ opts=[...new Set(opts)];opts.sort(()=>Math.random()-.5);
+ const box=document.getElementById('answers');box.innerHTML='';
+ opts.forEach(opt=>{let b=document.createElement('button');b.textContent=fa(opt);b.onclick=()=>check(b,opt,correct);box.appendChild(b)});
+}
+function check(btn,opt,correct){
+ if(answered)return;answered=true;
+ const buttons=[...document.querySelectorAll('#answers button')];
+ if(opt===correct){score+=20;btn.classList.add('correct');document.getElementById('feedback').textContent='آفرین! پاسخ درست است 🌟 مریم به کمک شما خوشحال شد.'}
+ else{btn.classList.add('wrong');buttons.find(b=>b.textContent===fa(correct))?.classList.add('correct');document.getElementById('feedback').textContent=`اشکالی ندارد! پاسخ درست ${fa(correct)} است. دوباره تمرین می‌کنیم 💗`}
+ document.getElementById('score').textContent=fa(score);document.getElementById('next').classList.remove('hidden');
+}
+document.getElementById('next').onclick=()=>{index++;if(index<questions.length)render();else finish()};
+function finish(){document.getElementById('game').classList.add('hidden');document.getElementById('end').classList.remove('hidden');document.getElementById('result').textContent=`شما ${fa(score)} امتیاز از ۱۰۰ امتیاز گرفتید!`;}
+document.getElementById('restart').onclick=()=>{index=0;score=0;document.getElementById('score').textContent=fa(0);document.getElementById('end').classList.add('hidden');document.getElementById('game').classList.remove('hidden');render()};
+render();
+</script>
+</body>
+</html>
